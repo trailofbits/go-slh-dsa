@@ -1,0 +1,396 @@
+package slh_dsa
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/sha512"
+
+	"golang.org/x/crypto/sha3"
+	"trailofbits.com/slh-dsa/slh_dsa/internal"
+)
+
+type ParamSetShake struct{}
+type ParamSetSha2Cat1 struct{}
+type ParamSetSha2Cat3 struct{}
+type ParamSetSha2Cat5 struct{}
+
+// SHAKE
+func (x ParamSetShake) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
+	h := sha3.NewShake256()
+	h.Write(skprf)
+	h.Write(opt_rand)
+	h.Write(M)
+	out := make([]byte, outlen)
+	h.Read(out)
+	return out[:]
+}
+func (x ParamSetShake) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
+	h := sha3.NewShake256()
+	h.Write(R)
+	h.Write(pkseed)
+	h.Write(pkroot)
+	h.Write(msg)
+	out := make([]byte, outlen)
+	h.Read(out)
+	return out[:]
+}
+func (x ParamSetShake) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
+	h := sha3.NewShake256()
+	h.Write(pkseed)
+	h.Write(adrs.Bytes())
+	h.Write(skseed)
+	out := make([]byte, outlen)
+	h.Read(out)
+	return out[:]
+}
+func (x ParamSetShake) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
+	h := sha3.NewShake256()
+	h.Write(pkseed)
+	h.Write(adrs.Bytes())
+	for _, Mi := range Ml {
+		h.Write(Mi)
+	}
+	out := make([]byte, outlen)
+	h.Read(out)
+	return out[:]
+}
+func (x ParamSetShake) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
+	h := sha3.NewShake256()
+	h.Write(pkseed)
+	h.Write(adrs.Bytes())
+	h.Write(M2)
+	out := make([]byte, outlen)
+	h.Read(out)
+	return out[:]
+}
+func (x ParamSetShake) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen int) []byte {
+	h := sha3.NewShake256()
+	h.Write(pkseed)
+	h.Write(adrs.Bytes())
+	h.Write(M1)
+	out := make([]byte, outlen)
+	h.Read(out)
+	return out[:]
+}
+
+func genericSha256(n uint8, cadrs internal.CompressedAddress, pkseed, M []byte, outlen int) []byte {
+	out := make([]byte, outlen)
+	i_64_n := uint8(64) - n
+	h := sha256.New()
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, i_64_n))
+	h.Write(cadrs.Bytes())
+	h.Write(M)
+	h.Sum(out)
+	return out
+}
+
+// SHA-2 for Category 1 (n = 16)
+func (x ParamSetSha2Cat1) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
+	out := make([]byte, outlen)
+	raw := hmac.New(sha256.New, skprf)
+	raw.Write(opt_rand)
+	raw.Write(M)
+	raw.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat1) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
+	// TODO: MGF1
+	return nil
+}
+func (x ParamSetSha2Cat1) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
+	cadrs := adrs.Compress()
+	return genericSha256(uint8(16), cadrs, pkseed, skseed, outlen)
+}
+func (x ParamSetSha2Cat1) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	out := make([]byte, outlen)
+	i_64_n := uint8(48)
+	h := sha256.New()
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, i_64_n))
+	h.Write(cadrs.Bytes())
+	for _, Mi := range Ml {
+		h.Write(Mi)
+	}
+	h.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat1) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	return genericSha256(16, cadrs, pkseed, M2, outlen)
+}
+func (x ParamSetSha2Cat1) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	return genericSha256(16, cadrs, pkseed, M1, outlen)
+}
+
+func genericSha512(n uint8, cadrs internal.CompressedAddress, pkseed, M []byte, outlen int) []byte {
+	out := make([]byte, outlen)
+	i_128_n := uint8(128) - n
+	h := sha512.New()
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, i_128_n))
+	h.Write(cadrs.Bytes())
+	h.Write(M)
+	h.Sum(out)
+	return out
+}
+
+// SHA-2 for Category 3 (n = 24)
+func (x ParamSetSha2Cat3) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
+	out := make([]byte, outlen)
+	raw := hmac.New(sha512.New, skprf)
+	raw.Write(opt_rand)
+	raw.Write(M)
+	raw.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat3) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
+	// TODO: MGF1
+	return nil
+}
+func (x ParamSetSha2Cat3) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
+	cadrs := adrs.Compress()
+	out := make([]byte, 24)
+	i_64_n := uint8(40)
+	h := sha256.New()
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, i_64_n))
+	h.Write(cadrs.Bytes())
+	h.Write(skseed)
+	h.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat3) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	out := make([]byte, outlen)
+	i_128_n := uint8(104)
+	h := sha512.New()
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, i_128_n))
+	h.Write(cadrs.Bytes())
+	for _, Mi := range Ml {
+		h.Write(Mi)
+	}
+	h.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat3) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	return genericSha512(24, cadrs, pkseed, M2, outlen)
+}
+func (x ParamSetSha2Cat3) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	return genericSha512(24, cadrs, pkseed, M1, outlen)
+}
+
+// SHA-2 for Category 5 (n = 32)
+func (x ParamSetSha2Cat5) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
+	out := make([]byte, outlen)
+	raw := hmac.New(sha512.New, skprf)
+	raw.Write(opt_rand)
+	raw.Write(M)
+	raw.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat5) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
+	// TODO: MGF1
+	return nil
+}
+func (x ParamSetSha2Cat5) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
+	cadrs := adrs.Compress()
+	out := make([]byte, 32)
+	i_128_n := uint8(32)
+	h := sha256.New()
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, i_128_n))
+	h.Write(cadrs.Bytes())
+	h.Write(skseed)
+	h.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat5) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	out := make([]byte, outlen)
+	i_128_n := uint8(96)
+	h := sha512.New()
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, i_128_n))
+	h.Write(cadrs.Bytes())
+	for _, Mi := range Ml {
+		h.Write(Mi)
+	}
+	h.Sum(out)
+	return out
+}
+func (x ParamSetSha2Cat5) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	return genericSha512(32, cadrs, pkseed, M2, outlen)
+}
+func (x ParamSetSha2Cat5) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen int) []byte {
+	cadrs := adrs.Compress()
+	return genericSha512(32, cadrs, pkseed, M1, outlen)
+}
+
+func SlhDsaSha2_128s() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetSha2Cat1{},
+		N:     16,
+		H:     63,
+		D:     7,
+		Hp:    9,
+		A:     12,
+		K:     14,
+		Lgw:   4,
+		M:     30,
+	}
+}
+func SlhDsaShake_128s() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetShake{},
+		N:     16,
+		H:     63,
+		D:     7,
+		Hp:    9,
+		A:     12,
+		K:     14,
+		Lgw:   4,
+		M:     30,
+	}
+}
+
+func SlhDsaSha2_128f() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetSha2Cat1{},
+		N:     16,
+		H:     66,
+		D:     22,
+		Hp:    3,
+		A:     6,
+		K:     33,
+		Lgw:   4,
+		M:     34,
+	}
+}
+func SlhDsaShake_128f() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetShake{},
+		N:     16,
+		H:     66,
+		D:     22,
+		Hp:    3,
+		A:     6,
+		K:     33,
+		Lgw:   4,
+		M:     34,
+	}
+}
+
+func SlhDsaSha2_192s() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetSha2Cat3{},
+		N:     24,
+		H:     63,
+		D:     7,
+		Hp:    9,
+		A:     14,
+		K:     17,
+		Lgw:   4,
+		M:     39,
+	}
+}
+func SlhDsaShake_192s() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetShake{},
+		N:     24,
+		H:     63,
+		D:     7,
+		Hp:    9,
+		A:     14,
+		K:     17,
+		Lgw:   4,
+		M:     39,
+	}
+}
+
+func SlhDsaSha2_192f() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetSha2Cat3{},
+		N:     24,
+		H:     66,
+		D:     22,
+		Hp:    3,
+		A:     8,
+		K:     33,
+		Lgw:   4,
+		M:     42,
+	}
+}
+func SlhDsaShake_192f() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetShake{},
+		N:     24,
+		H:     66,
+		D:     22,
+		Hp:    3,
+		A:     8,
+		K:     33,
+		Lgw:   4,
+		M:     42,
+	}
+}
+
+func SlhDsaSha2_256s() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetSha2Cat5{},
+		N:     32,
+		H:     64,
+		D:     8,
+		Hp:    8,
+		A:     14,
+		K:     22,
+		Lgw:   4,
+		M:     47,
+	}
+}
+func SlhDsaShake_256s() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetShake{},
+		N:     32,
+		H:     64,
+		D:     8,
+		Hp:    8,
+		A:     14,
+		K:     22,
+		Lgw:   4,
+		M:     47,
+	}
+}
+
+func SlhDsaSha2_256f() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetSha2Cat5{},
+		N:     32,
+		H:     68,
+		D:     17,
+		Hp:    4,
+		A:     9,
+		K:     35,
+		Lgw:   4,
+		M:     49,
+	}
+}
+func SlhDsaShake_256f() internal.ParamSet {
+	return internal.ParamSet{
+		Funcs: ParamSetShake{},
+		N:     32,
+		H:     68,
+		D:     17,
+		Hp:    4,
+		A:     9,
+		K:     35,
+		Lgw:   4,
+		M:     49,
+	}
+}
