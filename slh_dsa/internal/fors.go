@@ -1,5 +1,7 @@
 package internal
 
+import "fmt"
+
 // Algorithm 14
 func ForsSKGen(params ParamSet, skseed, pkseed []byte, adrs Address, idx uint32) []byte {
 	skADRS := adrs.Clone()
@@ -7,7 +9,7 @@ func ForsSKGen(params ParamSet, skseed, pkseed []byte, adrs Address, idx uint32)
 	skADRS.SetKeyPairAddress(adrs.GetKeyPairAddress())
 	skADRS.SetTreeIndex(idx)
 	outlen := int(params.N)
-	return params.Funcs.PRF(pkseed, skseed, adrs, outlen)
+	return params.Funcs.PRF(pkseed, skseed, skADRS, outlen)
 }
 
 // Algorithm 15
@@ -19,8 +21,8 @@ func ForsNode(params ParamSet, skseed []byte, i uint32, z uint32, pkseed []byte,
 		adrs.SetTreeIndex(i)
 		return params.Funcs.F(pkseed, adrs, sk, outlen)
 	}
-	lnode := ForsNode(params, skseed, 2*i, z-1, pkseed, adrs)
-	rnode := ForsNode(params, skseed, 2*i+1, z-1, pkseed, adrs)
+	lnode := ForsNode(params, skseed, (2 * i), z-1, pkseed, adrs)
+	rnode := ForsNode(params, skseed, (2*i)+1, z-1, pkseed, adrs)
 	adrs.SetTreeHeight(z)
 	adrs.SetTreeIndex(i)
 	return params.Funcs.H(pkseed, adrs, append(lnode, rnode...), outlen)
@@ -34,10 +36,13 @@ func ForsSign(params ParamSet, md, skseed, pkseed []byte, adrs Address) []byte {
 	indices := ToBase2b(md, a, k)
 	for i := range k {
 		tmp := ForsSKGen(params, skseed, pkseed, adrs, (i<<a)+indices[i])
+		fmt.Printf("i = %d, a = %d, i^a = %d, index = %d\n", i, a, (i << a), indices[i])
+		fmt.Printf("\t->%d\n", (i<<a)+indices[i])
+		fmt.Printf("\t->%x\n\n", tmp)
 		sigFors = append(sigFors, tmp...)
 		for j := range a {
 			s := (indices[i] >> j) ^ 1
-			auth := ForsNode(params, skseed, i<<(a-j)+s, j, pkseed, adrs)
+			auth := ForsNode(params, skseed, (i<<(a-j))+s, j, pkseed, adrs.Clone())
 			sigFors = append(sigFors, auth...)
 		}
 	}
@@ -68,15 +73,25 @@ func ForsPKFromSig(params ParamSet, sig, md, pkseed []byte, adrs Address) []byte
 			adrs.SetTreeHeight(j + 1)
 			adrs.SetTreeIndex(adrs.GetTreeIndex() >> 1)
 
-			// We implement this in constant-time
-			e := (indices[i] >> j)
-			mask := byte(-(e & 1))
-			tmp := make([]byte, outlen*2)
-			for x := range outlen {
-				d := auth[x] ^ node[x]
-				tmp[x] = node[x] ^ (d & mask)
-				tmp[x+outlen] = auth[x] ^ (d & mask)
+			tmp := []byte{}
+			if (indices[i]>>j)&1 == 0 {
+				tmp = append(tmp, node...)
+				tmp = append(tmp, auth...)
+			} else {
+				tmp = append(tmp, auth...)
+				tmp = append(tmp, node...)
 			}
+			/*
+				// We implement this in constant-time
+				e := (indices[i] >> j)
+				mask := byte(-(e & 1))
+				tmp := make([]byte, outlen*2)
+				for x := range outlen {
+					d := auth[x] ^ node[x]
+					tmp[x] = node[x] ^ (d & mask)
+					tmp[x+outlen] = auth[x] ^ (d & mask)
+				}
+			*/
 			node = params.Funcs.H(pkseed, adrs, tmp, outlen)
 		}
 		root[i] = append([]byte{}, node...)

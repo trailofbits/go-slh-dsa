@@ -1,5 +1,7 @@
 package internal
 
+import "slices"
+
 const WOTS_HASH = uint32(0)
 const WOTS_PK = uint32(1)
 const TREE = uint32(2)
@@ -10,7 +12,7 @@ const FORS_PRF = uint32(6)
 
 // Algorithm 5
 func Chain(params ParamSet, X []byte, i, s uint32, pkseed []byte, adrs Address) []byte {
-	tmp := append([]byte{}, X...)
+	tmp := slices.Clone(X)
 	blen := int(params.N)
 	for j := i; j < i+s; j++ {
 		adrs.SetHashAddress(j)
@@ -50,7 +52,7 @@ func WotsSign(params ParamSet, M, skseed, pkseed []byte, adrs Address) [][]byte 
 	lgw := uint32(params.Lgw)
 	msg := ToBase2b(M, lgw, len1)
 	w := uint32(1 << lgw)
-	for i := range length {
+	for i := range len1 {
 		csum += w - 1 - msg[i]
 	}
 	csum = csum << 4 // lg_w == 4 for all parameter sets
@@ -80,7 +82,7 @@ func WotsPkFromSig(params ParamSet, sig [][]byte, M, pkseed []byte, adrs Address
 	lgw := uint32(params.Lgw)
 	msg := ToBase2b(M, lgw, len1)
 	w := uint32(1 << lgw)
-	for i := range length {
+	for i := range len1 {
 		csum += w - 1 - msg[i]
 	}
 	csum = csum << 4 // lg_w == 4 for all parameter sets

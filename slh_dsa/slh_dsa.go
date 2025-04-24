@@ -22,6 +22,40 @@ type Signature struct {
 	sig    internal.SLHSignature
 }
 
+func (k PublicKey) Bytes() []byte {
+	return k.pk.Bytes()
+}
+
+func (k SecretKey) Bytes() []byte {
+	return k.sk.Bytes()
+}
+
+func (s Signature) Bytes() []byte {
+	return s.sig.Bytes()
+}
+
+func LoadPublicKey(params internal.ParamSet, b []byte) (PublicKey, error) {
+	pk, err := internal.LoadPublicKey(params, b)
+	if err != nil {
+		return PublicKey{}, err
+	}
+	return PublicKey{
+		params: params,
+		pk:     pk,
+	}, nil
+}
+
+func LoadSecretKey(params internal.ParamSet, b []byte) (SecretKey, error) {
+	sk, err := internal.LoadSecretKey(params, b)
+	if err != nil {
+		return SecretKey{}, err
+	}
+	return SecretKey{
+		params: params,
+		sk:     sk,
+	}, nil
+}
+
 // Algorithm 21
 func SLHKeygen(params internal.ParamSet) (SecretKey, PublicKey, error) {
 	n := uint32(params.N)
@@ -68,6 +102,22 @@ func SLHSign(M, ctx []byte, sk SecretKey) (Signature, error) {
 	Mprime = append(Mprime, ctx...)
 	Mprime = append(Mprime, M...)
 	sig := internal.SLHSignInternal(sk.params, Mprime, sk.sk, addrnd)
+	return Signature{
+		params: sk.params,
+		sig:    sig,
+	}, nil
+}
+
+func SLHSignDeterministic(M, ctx []byte, sk SecretKey) (Signature, error) {
+	ctxLen := uint32(len(ctx))
+	if ctxLen > 255 {
+		return Signature{}, errors.New("context string is too long")
+	}
+	Mprime := internal.ToByte(uint32(0), uint8(1))
+	Mprime = append(Mprime, internal.ToByte(ctxLen, 1)...)
+	Mprime = append(Mprime, ctx...)
+	Mprime = append(Mprime, M...)
+	sig := internal.SLHSignInternalDeterministic(sk.params, Mprime, sk.sk)
 	return Signature{
 		params: sk.params,
 		sig:    sig,
