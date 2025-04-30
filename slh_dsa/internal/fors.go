@@ -1,6 +1,8 @@
 package internal
 
-import "fmt"
+import (
+	"slices"
+)
 
 // Algorithm 14
 func ForsSKGen(params ParamSet, skseed, pkseed []byte, adrs Address, idx uint32) []byte {
@@ -36,9 +38,6 @@ func ForsSign(params ParamSet, md, skseed, pkseed []byte, adrs Address) []byte {
 	indices := ToBase2b(md, a, k)
 	for i := range k {
 		tmp := ForsSKGen(params, skseed, pkseed, adrs, (i<<a)+indices[i])
-		fmt.Printf("i = %d, a = %d, i^a = %d, index = %d\n", i, a, (i << a), indices[i])
-		fmt.Printf("\t->%d\n", (i<<a)+indices[i])
-		fmt.Printf("\t->%x\n\n", tmp)
 		sigFors = append(sigFors, tmp...)
 		for j := range a {
 			s := (indices[i] >> j) ^ 1
@@ -70,15 +69,21 @@ func ForsPKFromSig(params ParamSet, sig, md, pkseed []byte, adrs Address) []byte
 		end = (i + 1) * (a + 1) * n
 		auth := sig[start:end]
 		for j := range a {
+			// extract auth[j] from auth above
+			authstart := j * n
+			authend := authstart + n
+			authj := auth[authstart:authend]
+
 			adrs.SetTreeHeight(j + 1)
 			adrs.SetTreeIndex(adrs.GetTreeIndex() >> 1)
-
 			tmp := []byte{}
-			if (indices[i]>>j)&1 == 0 {
+			bit := (indices[i] >> j) & 1
+			// if even, node || authj; otherwise, authj || node
+			if bit == 0 {
 				tmp = append(tmp, node...)
-				tmp = append(tmp, auth...)
+				tmp = append(tmp, authj...)
 			} else {
-				tmp = append(tmp, auth...)
+				tmp = append(tmp, authj...)
 				tmp = append(tmp, node...)
 			}
 			/*
@@ -87,14 +92,14 @@ func ForsPKFromSig(params ParamSet, sig, md, pkseed []byte, adrs Address) []byte
 				mask := byte(-(e & 1))
 				tmp := make([]byte, outlen*2)
 				for x := range outlen {
-					d := auth[x] ^ node[x]
+					d := authj[x] ^ node[x]
 					tmp[x] = node[x] ^ (d & mask)
-					tmp[x+outlen] = auth[x] ^ (d & mask)
+					tmp[x+outlen] = authj[x] ^ (d & mask)
 				}
 			*/
-			node = params.Funcs.H(pkseed, adrs, tmp, outlen)
+			node = params.Funcs.H(pkseed, adrs.Clone(), tmp, outlen)
 		}
-		root[i] = append([]byte{}, node...)
+		root[i] = slices.Clone(node)
 	}
 	forspkADRS := adrs.Clone()
 	forspkADRS.SetTypeAndClear(FORS_ROOTS)

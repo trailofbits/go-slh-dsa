@@ -144,7 +144,7 @@ func SLHSignInternal(params ParamSet, M []byte, sk SLHSecretKey, addrnd []byte) 
 	// sig = append(sig, sigFors...)
 
 	pkFors := ForsPKFromSig(params, sigFors, md, sk.pkseed, adrs)
-	sigHt := HTSign(params, pkFors, sk.skseed, sk.pkseed, idxTree, idxLeaf)
+	sigHt := HTSign(params, pkFors, sk.skseed, sk.pkseed, idxTree.Clone(), idxLeaf)
 	// sig = append(sig, sigHt.Bytes()...)
 	return SLHSignature{
 		R:    R,
@@ -162,7 +162,7 @@ func SLHVerifyInternal(params ParamSet, M []byte, sig SLHSignature, pk SLHPublic
 	hp := uint32(params.Hp)
 	// Length check moved to serialization
 	adrs := NewAddress()
-	digest := params.Funcs.Hmsg(sig.R[:], pk.pkseed, pk.pkroot, M[:], m8)
+	digest := params.Funcs.Hmsg(sig.R[:], pk.pkseed, pk.pkroot, slices.Clone(M), m8)
 
 	// Intermediate values derived from the parameter sets
 	// ceil(k * a / 8)
@@ -189,10 +189,12 @@ func SLHVerifyInternal(params ParamSet, M []byte, sig SLHSignature, pk SLHPublic
 	adrs.SetTreeAddress(idxTree)
 	adrs.SetTypeAndClear(FORS_TREE)
 	adrs.SetKeyPairAddress(idxLeaf)
-	pkFors := ForsPKFromSig(params, sig.FORS, md, pk.pkseed, adrs)
+	pkFors := ForsPKFromSig(params, sig.FORS, md, pk.pkseed, adrs.Clone())
 	htsig, err := BytesToHTSignature(params, sig.HT)
 	if err != nil {
 		return false
 	}
+	// fmt.Printf("sig.HT = %x\n", sig.HT)
+	// fmt.Printf("htsig = %x\n", htsig.Bytes())
 	return HTVerify(params, htsig, pkFors, pk.pkseed, idxTree, idxLeaf, pk.pkroot)
 }

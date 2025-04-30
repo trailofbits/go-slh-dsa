@@ -44,3 +44,27 @@ func TestXmssSign(t *testing.T) {
 		assert.Equal(t, tt.expect_pk_hex, pk_from_sig_hex)
 	}
 }
+
+func TestXmssNode(t *testing.T) {
+	tests := []struct {
+		skseed_hex   string
+		pkseed_hex   string
+		expected_hex string
+	}{
+		{"01010101010101010101010101010101", "02020202020202020202020202020202", "94e24679fb2460b97332db131c38bec9"},
+		{"00000000000000000000000000000000", "ffffffffffffffffffffffffffffffff", "730d37bd3958c074e91f6d44be88fe99"},
+	}
+	for _, tt := range tests {
+		skseed, err := hex.DecodeString(tt.skseed_hex)
+		if err != nil {
+			panic(err)
+		}
+		pkseed, err := hex.DecodeString(tt.pkseed_hex)
+		if err != nil {
+			panic(err)
+		}
+		adrs := internal.NewAddress()
+		node := internal.XmssNode(testingParamSet, skseed, 0, 3, pkseed, adrs)
+		assert.Equal(t, tt.expected_hex, hex.EncodeToString(node))
+	}
+}
