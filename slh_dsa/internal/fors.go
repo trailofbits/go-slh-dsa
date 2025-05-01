@@ -76,27 +76,16 @@ func ForsPKFromSig(params ParamSet, sig, md, pkseed []byte, adrs Address) []byte
 
 			adrs.SetTreeHeight(j + 1)
 			adrs.SetTreeIndex(adrs.GetTreeIndex() >> 1)
-			tmp := []byte{}
 			bit := (indices[i] >> j) & 1
 			// if even, node || authj; otherwise, authj || node
-			if bit == 0 {
-				tmp = append(tmp, node...)
-				tmp = append(tmp, authj...)
-			} else {
-				tmp = append(tmp, authj...)
-				tmp = append(tmp, node...)
+			// We implement this in constant-time
+			mask := byte(-bit)
+			tmp := make([]byte, outlen*2)
+			for x := range outlen {
+				d := authj[x] ^ node[x]
+				tmp[x] = node[x] ^ (d & mask)
+				tmp[x+outlen] = authj[x] ^ (d & mask)
 			}
-			/*
-				// We implement this in constant-time
-				e := (indices[i] >> j)
-				mask := byte(-(e & 1))
-				tmp := make([]byte, outlen*2)
-				for x := range outlen {
-					d := authj[x] ^ node[x]
-					tmp[x] = node[x] ^ (d & mask)
-					tmp[x+outlen] = authj[x] ^ (d & mask)
-				}
-			*/
 			node = params.Funcs.H(pkseed, adrs.Clone(), tmp, outlen)
 		}
 		root[i] = slices.Clone(node)
