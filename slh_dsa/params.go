@@ -97,8 +97,13 @@ func (x ParamSetSha2Cat1) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
 	return out
 }
 func (x ParamSetSha2Cat1) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
-	// TODO: MGF1
-	return nil
+	h := sha256.New()
+	seed := []byte{}
+	seed = append(seed, R...)
+	seed = append(seed, pkseed...)
+	seed = append(seed, pkroot...)
+	seed = append(seed, msg...)
+	return internal.MGF1(seed, uint32(outlen), h)
 }
 func (x ParamSetSha2Cat1) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
 	cadrs := adrs.Compress()
@@ -149,8 +154,13 @@ func (x ParamSetSha2Cat3) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
 	return out
 }
 func (x ParamSetSha2Cat3) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
-	// TODO: MGF1
-	return nil
+	h := sha512.New()
+	seed := []byte{}
+	seed = append(seed, R...)
+	seed = append(seed, pkseed...)
+	seed = append(seed, pkroot...)
+	seed = append(seed, msg...)
+	return internal.MGF1(seed, uint32(outlen), h)
 }
 func (x ParamSetSha2Cat3) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
 	cadrs := adrs.Compress()
@@ -197,8 +207,13 @@ func (x ParamSetSha2Cat5) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
 	return out
 }
 func (x ParamSetSha2Cat5) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
-	// TODO: MGF1
-	return nil
+	h := sha512.New()
+	seed := []byte{}
+	seed = append(seed, R...)
+	seed = append(seed, pkseed...)
+	seed = append(seed, pkroot...)
+	seed = append(seed, msg...)
+	return internal.MGF1(seed, uint32(outlen), h)
 }
 func (x ParamSetSha2Cat5) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
 	cadrs := adrs.Compress()
@@ -399,6 +414,30 @@ func SlhDsaShake_256f() internal.ParamSet {
 
 func GetParamSet(name string) (internal.ParamSet, error) {
 	switch strings.ToLower(name) {
+	case "slhdsa-sha2-128s":
+	case "slh-dsa-sha2-128s":
+	case "sha2-128s":
+		return SlhDsaSha2_128s(), nil
+	case "slhdsa-sha2-128f":
+	case "slh-dsa-sha2-128f":
+	case "sha2-128f":
+		return SlhDsaSha2_128f(), nil
+	case "slhdsa-sha2-192s":
+	case "slh-dsa-sha2-192s":
+	case "sha2-192s":
+		return SlhDsaSha2_192s(), nil
+	case "slhdsa-sha2-192f":
+	case "slh-dsa-sha2-192f":
+	case "sha2-192f":
+		return SlhDsaSha2_192f(), nil
+	case "slhdsa-sha2-256s":
+	case "slh-dsa-sha2-256s":
+	case "sha2-256s":
+		return SlhDsaSha2_256s(), nil
+	case "slhdsa-sha2-256f":
+	case "slh-dsa-sha2-256f":
+	case "sha2-256f":
+		return SlhDsaSha2_256f(), nil
 	case "slhdsa-shake128s":
 	case "slh-dsa-shake128s":
 	case "shake128s":
