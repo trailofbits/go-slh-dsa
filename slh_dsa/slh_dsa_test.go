@@ -2,6 +2,7 @@ package slh_dsa_test
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -60,6 +61,7 @@ func GetParamSet(p string) (internal.ParamSet, error) {
 	}
 }
 
+// Read the test vector JSON file
 func GetTestVectors(f string) []byte {
 	abspath, err := filepath.Abs("./KAT/" + f + ".json")
 	if err != nil {
@@ -170,40 +172,62 @@ func TestSignShake128f(t *testing.T) {
 	}
 }
 
-/*
-func brokenTestKeyGenKAT(t *testing.T) {
-	return
-		testData := GetTestVectors("keygen")
-		assert.True(t, len(testData) > 0)
-		var testMap interface{}
-		json.Unmarshal(testData, &testMap)
-		tests := testMap.(map[string]interface{})
-		testGroups := tests["TestGroups"].([]map[string]interface{})
-		for _, testGroup := range testGroups {
-			for key, tg := range testGroup {
-				fmt.Printf("Arbitrary key: %s, value: %s\n", key, tg)
-			}
-		}
-		/*
-		   "vsId": 53,
-		   "algorithm": "SLH-DSA",
-		   "mode": "keyGen",
-		   "revision": "FIPS205",
-		   "isSample": true,
-		   "testGroups": [
-		     {
-		       "tgId": 1,
-		       "testType": "AFT",
-		       "parameterSet": "SLH-DSA-SHA2-128s",
-		       "tests": [
-		         {
-		           "tcId": 1,
-		           "deferred": false,
-		           "skSeed": "AC379F047FAAB2004F3AE32350AC9A3D",
-		           "skPrf": "829FFF0AA59E956A87F3971C4D58E710",
-		           "pkSeed": "0566D240CC519834322EAFBCC73C79F5",
-		           "sk": "AC379F047FAAB2004F3AE32350AC9A3D829FFF0AA59E956A87F3971C4D58E7100566D240CC519834322EAFBCC73C79F5A4B84F02E8BF0CBD54017B2D3C494B57",
-		           "pk": "0566D240CC519834322EAFBCC73C79F5A4B84F02E8BF0CBD54017B2D3C494B57"
-		         },
+type KeyGenKATs struct {
+	VsId       int    `json:"vsId"`
+	Algorithm  string `json:"algorithm"`
+	Mode       string `json:"mode"`
+	Revision   string `json:"revision"`
+	IsSample   bool   `json:"isSample"`
+	TestGroups []struct {
+		TgId         int    `json:"tgId"`
+		TestType     string `json:"testType"`
+		ParameterSet string `json:"parameterSet"`
+		Tests        []struct {
+			TcId         int    `json:"tcId"`
+			Deferred     bool   `json:"deferred"`
+			SkSeed       string `json:"skSeed"`
+			SkPrf        string `json:"skPrf"`
+			PkSeed       string `json:"pkSeed"`
+			SecretKey    string `json:"sk"`
+			VerifyingKey string `json:"pk"`
+		} `json:"tests"`
+	} `json:"testGroups"`
 }
-*/
+
+func TestKatKeyGen(t *testing.T) {
+	data := GetTestVectors("keygen")
+	KATs := KeyGenKATs{}
+	err := json.Unmarshal(data, &KATs)
+	if err != nil {
+		panic(err)
+	}
+	for _, tg := range KATs.TestGroups {
+		paramSet, err := GetParamSet(tg.ParameterSet)
+		if err != nil {
+			continue
+		}
+		for _, tt := range tg.Tests {
+			// Decode from hex
+			skseed, err := hex.DecodeString(tt.SkSeed)
+			if err != nil {
+				assert.Fail(t, "could not decode skseed")
+				continue
+			}
+			skprf, err := hex.DecodeString(tt.SkPrf)
+			if err != nil {
+				assert.Fail(t, "could not decode skprf")
+				continue
+			}
+			pkseed, err := hex.DecodeString(tt.PkSeed)
+			if err != nil {
+				assert.Fail(t, "could not decode pkseed")
+				continue
+			}
+			sk, pk := internal.SLHKeygenInternal(paramSet, skseed, skprf, pkseed)
+			skHex := strings.ToUpper(hex.EncodeToString(sk.Bytes()))
+			pkHex := strings.ToUpper(hex.EncodeToString(pk.Bytes()))
+			assert.Equal(t, skHex, tt.SecretKey)
+			assert.Equal(t, pkHex, tt.VerifyingKey)
+		}
+	}
+}

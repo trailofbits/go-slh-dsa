@@ -4,6 +4,8 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/sha512"
+	"errors"
+	"strings"
 
 	"golang.org/x/crypto/sha3"
 	"trailofbits.com/slh-dsa/slh_dsa/internal"
@@ -393,4 +395,34 @@ func SlhDsaShake_256f() internal.ParamSet {
 		Lgw:   4,
 		M:     49,
 	}
+}
+
+func GetParamSet(name string) (internal.ParamSet, error) {
+	switch strings.ToLower(name) {
+	case "slhdsa-shake128s":
+	case "slh-dsa-shake128s":
+	case "shake128s":
+		return SlhDsaShake_128s(), nil
+	case "slhdsa-shake128f":
+	case "slh-dsa-shake128f":
+	case "shake128f":
+		return SlhDsaShake_128f(), nil
+	case "slhdsa-shake192s":
+	case "slh-dsa-shake192s":
+	case "shake192s":
+		return SlhDsaShake_192s(), nil
+	case "slhdsa-shake192f":
+	case "slh-dsa-shake192f":
+	case "shake192f":
+		return SlhDsaShake_192f(), nil
+	case "slhdsa-shake256s":
+	case "slh-dsa-shake256s":
+	case "shake256s":
+		return SlhDsaShake_256s(), nil
+	case "slhdsa-shake256f":
+	case "slh-dsa-shake256f":
+	case "shake256f":
+		return SlhDsaShake_256f(), nil
+	}
+	return internal.ParamSet{}, errors.New("unkown parameter set: " + name)
 }
