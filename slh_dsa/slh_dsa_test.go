@@ -231,3 +231,93 @@ func TestKatKeyGen(t *testing.T) {
 		}
 	}
 }
+
+type SigGenKATs struct {
+	VsId       int    `json:"vsId"`
+	Algorithm  string `json:"algorithm"`
+	Mode       string `json:"mode"`
+	Revision   string `json:"revision"`
+	IsSample   bool   `json:"isSample"`
+	TestGroups []struct {
+		TgId         int    `json:"tgId"`
+		TestType     string `json:"testType"`
+		ParameterSet string `json:"parameterSet"`
+		Tests        []struct {
+			TcId         int    `json:"tcId"`
+			Deferred     bool   `json:"deferred"`
+			SecretKey    string `json:"sk"`
+			VerifyingKey string `json:"pk"`
+			Message      string `json:"message"`
+			Context      string `json:"context"`
+			HashAlg      string `json:"hashAlg"`
+			Signature    string `json:"signature"`
+		} `json:"tests"`
+	} `json:"testGroups"`
+}
+
+func TestKatSigGen(t *testing.T) {
+	data := GetTestVectors("keygen")
+	KATs := SigGenKATs{}
+	err := json.Unmarshal(data, &KATs)
+	if err != nil {
+		panic(err)
+	}
+	for _, tg := range KATs.TestGroups {
+		paramSet, err := GetParamSet(tg.ParameterSet)
+		if err != nil {
+			continue
+		}
+		for _, tt := range tg.Tests {
+			if tt.HashAlg != "none" {
+				// We don't implement Hash-SL-DSA
+				continue
+			}
+			// Decode from hex
+			skbytes, err := hex.DecodeString(tt.SecretKey)
+			if err != nil {
+				assert.Fail(t, "could not decode sk")
+				continue
+			}
+			pkbytes, err := hex.DecodeString(tt.VerifyingKey)
+			if err != nil {
+				assert.Fail(t, "could not decode pk")
+				continue
+			}
+			msg, err := hex.DecodeString(tt.Message)
+			if err != nil {
+				assert.Fail(t, "could not decode message")
+				continue
+			}
+			ctx, err := hex.DecodeString(tt.Context)
+			if err != nil {
+				assert.Fail(t, "could not decode context")
+				continue
+			}
+
+			// Deserialize bytes to structs
+			sk, err := slh_dsa.LoadSecretKey(paramSet, skbytes)
+			if err != nil {
+				assert.Fail(t, "could not deserialize secret key")
+				continue
+			}
+			pk, err := slh_dsa.LoadPublicKey(paramSet, pkbytes)
+			if err != nil {
+				print(err)
+				assert.Fail(t, "could not deserialize secret key")
+				continue
+			}
+
+			// Sign
+			signature, err := slh_dsa.SLHSignDeterministic(msg, ctx, sk)
+			if err != nil {
+				print(err)
+				assert.Fail(t, "could not sign message")
+				continue
+			}
+			valid := pk.Verify(signature, msg, ctx)
+			assert.True(t, valid)
+			sigHex := strings.ToUpper(hex.EncodeToString(signature.Bytes()))
+			assert.Equal(t, tt.Signature, sigHex)
+		}
+	}
+}
