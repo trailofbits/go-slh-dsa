@@ -3,7 +3,6 @@ package slh_dsa_test
 import (
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -37,28 +36,6 @@ func testParamSetsInternal(t *testing.T, p internal.ParamSet) {
 	}
 	assert.True(t, pk.Verify(sig, message, []byte{}))
 	assert.False(t, pk.Verify(sig, message, []byte{0xff}))
-}
-
-// Get the parameter set for a given string
-func GetParamSet(p string) (internal.ParamSet, error) {
-	switch p {
-	// case "SLH-DSA-SHA2-128s":
-	// return slh_dsa.SlhDsaSha2_128s(), nil
-	case "SLH-DSA-SHAKE-128s":
-		return slh_dsa.SlhDsaShake_128s(), nil
-	case "SLH-DSA-SHAKE-128f":
-		return slh_dsa.SlhDsaShake_128f(), nil
-	case "SLH-DSA-SHAKE-192s":
-		return slh_dsa.SlhDsaShake_192s(), nil
-	case "SLH-DSA-SHAKE-192f":
-		return slh_dsa.SlhDsaShake_192f(), nil
-	case "SLH-DSA-SHAKE-256s":
-		return slh_dsa.SlhDsaShake_256s(), nil
-	case "SLH-DSA-SHAKE-256f":
-		return slh_dsa.SlhDsaShake_256f(), nil
-	default:
-		return internal.ParamSet{}, errors.New("not implemented yet")
-	}
 }
 
 // Read the test vector JSON file
@@ -202,7 +179,7 @@ func TestKatKeyGen(t *testing.T) {
 		panic(err)
 	}
 	for _, tg := range KATs.TestGroups {
-		paramSet, err := GetParamSet(tg.ParameterSet)
+		paramSet, err := slh_dsa.GetParamSet(tg.ParameterSet)
 		if err != nil {
 			continue
 		}
@@ -226,8 +203,8 @@ func TestKatKeyGen(t *testing.T) {
 			sk, pk := internal.SLHKeygenInternal(paramSet, skseed, skprf, pkseed)
 			skHex := strings.ToUpper(hex.EncodeToString(sk.Bytes()))
 			pkHex := strings.ToUpper(hex.EncodeToString(pk.Bytes()))
-			assert.Equal(t, skHex, tt.SecretKey, tt.TcId)
-			assert.Equal(t, pkHex, tt.VerifyingKey, tt.TcId)
+			assert.Equal(t, tt.SecretKey, skHex, tt.TcId)
+			assert.Equal(t, tt.VerifyingKey, pkHex, tt.TcId)
 		}
 	}
 }
@@ -265,7 +242,7 @@ func TestKatSigGen(t *testing.T) {
 		panic(err)
 	}
 	for _, tg := range KATs.TestGroups {
-		paramSet, err := GetParamSet(tg.ParameterSet)
+		paramSet, err := slh_dsa.GetParamSet(tg.ParameterSet)
 		if err != nil {
 			continue
 		}
@@ -365,7 +342,7 @@ func TestKatSigVer(t *testing.T) {
 		panic(err)
 	}
 	for _, tg := range KATs.TestGroups {
-		paramSet, err := GetParamSet(tg.ParameterSet)
+		paramSet, err := slh_dsa.GetParamSet(tg.ParameterSet)
 		if err != nil {
 			continue
 		}

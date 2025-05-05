@@ -75,26 +75,35 @@ func (x ParamSetShake) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen
 	return out[:]
 }
 
+// SHA2 - Generic hash functions to reduce code duplication
 func genericSha256(n uint8, cadrs internal.CompressedAddress, pkseed, M []byte, outlen int) []byte {
-	out := make([]byte, outlen)
 	i_64_n := uint8(64) - n
 	h := sha256.New()
 	h.Write(pkseed)
 	h.Write(internal.ToByte(0, i_64_n))
 	h.Write(cadrs.Bytes())
 	h.Write(M)
-	h.Sum(out)
-	return out
+	out := h.Sum(nil)
+	return out[0:outlen]
+}
+func genericSha512(n uint8, cadrs internal.CompressedAddress, pkseed, M []byte, outlen int) []byte {
+	h := sha512.New()
+	in := uint8(128) - n
+	h.Write(pkseed)
+	h.Write(internal.ToByte(0, in))
+	h.Write(cadrs.Bytes())
+	h.Write(M)
+	out := h.Sum(nil)
+	return out[0:outlen]
 }
 
 // SHA-2 for Category 1 (n = 16)
 func (x ParamSetSha2Cat1) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
-	out := make([]byte, outlen)
 	raw := hmac.New(sha256.New, skprf)
 	raw.Write(opt_rand)
 	raw.Write(M)
-	raw.Sum(out)
-	return out
+	out := raw.Sum(nil)
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat1) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
 	h := sha256.New()
@@ -111,7 +120,6 @@ func (x ParamSetSha2Cat1) PRF(pkseed, skseed []byte, adrs internal.Address, outl
 }
 func (x ParamSetSha2Cat1) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
 	cadrs := adrs.Compress()
-	out := make([]byte, outlen)
 	i_64_n := uint8(48)
 	h := sha256.New()
 	h.Write(pkseed)
@@ -120,8 +128,8 @@ func (x ParamSetSha2Cat1) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, 
 	for _, Mi := range Ml {
 		h.Write(Mi)
 	}
-	h.Sum(out)
-	return out
+	out := h.Sum(nil)
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat1) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
 	cadrs := adrs.Compress()
@@ -132,26 +140,13 @@ func (x ParamSetSha2Cat1) F(pkseed []byte, adrs internal.Address, M1 []byte, out
 	return genericSha256(16, cadrs, pkseed, M1, outlen)
 }
 
-func genericSha512(n uint8, cadrs internal.CompressedAddress, pkseed, M []byte, outlen int) []byte {
-	out := make([]byte, outlen)
-	i_128_n := uint8(128) - n
-	h := sha512.New()
-	h.Write(pkseed)
-	h.Write(internal.ToByte(0, i_128_n))
-	h.Write(cadrs.Bytes())
-	h.Write(M)
-	h.Sum(out)
-	return out
-}
-
 // SHA-2 for Category 3 (n = 24)
 func (x ParamSetSha2Cat3) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
-	out := make([]byte, outlen)
 	raw := hmac.New(sha512.New, skprf)
 	raw.Write(opt_rand)
 	raw.Write(M)
-	raw.Sum(out)
-	return out
+	out := raw.Sum(nil)
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat3) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
 	h := sha512.New()
@@ -164,19 +159,17 @@ func (x ParamSetSha2Cat3) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte
 }
 func (x ParamSetSha2Cat3) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
 	cadrs := adrs.Compress()
-	out := make([]byte, 24)
 	i_64_n := uint8(40)
 	h := sha256.New()
 	h.Write(pkseed)
 	h.Write(internal.ToByte(0, i_64_n))
 	h.Write(cadrs.Bytes())
 	h.Write(skseed)
-	h.Sum(out)
-	return out
+	out := h.Sum(nil)
+	return out[0:24]
 }
 func (x ParamSetSha2Cat3) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
 	cadrs := adrs.Compress()
-	out := make([]byte, outlen)
 	i_128_n := uint8(104)
 	h := sha512.New()
 	h.Write(pkseed)
@@ -185,26 +178,27 @@ func (x ParamSetSha2Cat3) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, 
 	for _, Mi := range Ml {
 		h.Write(Mi)
 	}
-	h.Sum(out)
-	return out
+	out := h.Sum(nil)
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat3) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
 	cadrs := adrs.Compress()
+	// 128 - 24 = 104
 	return genericSha512(24, cadrs, pkseed, M2, outlen)
 }
 func (x ParamSetSha2Cat3) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen int) []byte {
 	cadrs := adrs.Compress()
-	return genericSha512(24, cadrs, pkseed, M1, outlen)
+	// 64 - 24 = 40
+	return genericSha256(24, cadrs, pkseed, M1, outlen)
 }
 
 // SHA-2 for Category 5 (n = 32)
 func (x ParamSetSha2Cat5) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
-	out := make([]byte, outlen)
 	raw := hmac.New(sha512.New, skprf)
 	raw.Write(opt_rand)
 	raw.Write(M)
-	raw.Sum(out)
-	return out
+	out := raw.Sum(nil)
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat5) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
 	h := sha512.New()
@@ -217,20 +211,18 @@ func (x ParamSetSha2Cat5) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte
 }
 func (x ParamSetSha2Cat5) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
 	cadrs := adrs.Compress()
-	out := make([]byte, 32)
-	i_128_n := uint8(32)
+	i_64_n := uint8(32) // 64 - 32
 	h := sha256.New()
 	h.Write(pkseed)
-	h.Write(internal.ToByte(0, i_128_n))
+	h.Write(internal.ToByte(0, i_64_n))
 	h.Write(cadrs.Bytes())
 	h.Write(skseed)
-	h.Sum(out)
-	return out
+	out := h.Sum(nil)
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat5) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
 	cadrs := adrs.Compress()
-	out := make([]byte, outlen)
-	i_128_n := uint8(96)
+	i_128_n := uint8(96) // 128 - 32
 	h := sha512.New()
 	h.Write(pkseed)
 	h.Write(internal.ToByte(0, i_128_n))
@@ -238,18 +230,20 @@ func (x ParamSetSha2Cat5) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, 
 	for _, Mi := range Ml {
 		h.Write(Mi)
 	}
-	h.Sum(out)
-	return out
+	out := h.Sum(nil)
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat5) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
 	cadrs := adrs.Compress()
+	// 128 - 32 = 96
 	return genericSha512(32, cadrs, pkseed, M2, outlen)
 }
 func (x ParamSetSha2Cat5) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen int) []byte {
 	cadrs := adrs.Compress()
-	return genericSha512(32, cadrs, pkseed, M1, outlen)
+	return genericSha256(32, cadrs, pkseed, M1, outlen)
 }
 
+// Parameter set instantations
 func SlhDsaSha2_128s() internal.ParamSet {
 	return internal.ParamSet{
 		Funcs: ParamSetSha2Cat1{},
@@ -412,54 +406,80 @@ func SlhDsaShake_256f() internal.ParamSet {
 	}
 }
 
+// Load a parameter set by name
 func GetParamSet(name string) (internal.ParamSet, error) {
-	switch strings.ToLower(name) {
+	paramSetName := strings.ToLower(name)
+	switch paramSetName {
 	case "slhdsa-sha2-128s":
+		return SlhDsaSha2_128s(), nil
 	case "slh-dsa-sha2-128s":
+		return SlhDsaSha2_128s(), nil
 	case "sha2-128s":
 		return SlhDsaSha2_128s(), nil
 	case "slhdsa-sha2-128f":
+		return SlhDsaSha2_128f(), nil
 	case "slh-dsa-sha2-128f":
+		return SlhDsaSha2_128f(), nil
 	case "sha2-128f":
 		return SlhDsaSha2_128f(), nil
 	case "slhdsa-sha2-192s":
+		return SlhDsaSha2_192s(), nil
 	case "slh-dsa-sha2-192s":
+		return SlhDsaSha2_192s(), nil
 	case "sha2-192s":
 		return SlhDsaSha2_192s(), nil
 	case "slhdsa-sha2-192f":
+		return SlhDsaSha2_192f(), nil
 	case "slh-dsa-sha2-192f":
+		return SlhDsaSha2_192f(), nil
 	case "sha2-192f":
 		return SlhDsaSha2_192f(), nil
 	case "slhdsa-sha2-256s":
+		return SlhDsaSha2_256s(), nil
 	case "slh-dsa-sha2-256s":
+		return SlhDsaSha2_256s(), nil
 	case "sha2-256s":
 		return SlhDsaSha2_256s(), nil
 	case "slhdsa-sha2-256f":
+		return SlhDsaSha2_256f(), nil
 	case "slh-dsa-sha2-256f":
+		return SlhDsaSha2_256f(), nil
 	case "sha2-256f":
 		return SlhDsaSha2_256f(), nil
 	case "slhdsa-shake128s":
+		return SlhDsaShake_128s(), nil
 	case "slh-dsa-shake128s":
+		return SlhDsaShake_128s(), nil
 	case "shake128s":
 		return SlhDsaShake_128s(), nil
 	case "slhdsa-shake128f":
+		return SlhDsaShake_128f(), nil
 	case "slh-dsa-shake128f":
+		return SlhDsaShake_128f(), nil
 	case "shake128f":
 		return SlhDsaShake_128f(), nil
 	case "slhdsa-shake192s":
+		return SlhDsaShake_192s(), nil
 	case "slh-dsa-shake192s":
+		return SlhDsaShake_192s(), nil
 	case "shake192s":
 		return SlhDsaShake_192s(), nil
 	case "slhdsa-shake192f":
+		return SlhDsaShake_192f(), nil
 	case "slh-dsa-shake192f":
+		return SlhDsaShake_192f(), nil
 	case "shake192f":
 		return SlhDsaShake_192f(), nil
 	case "slhdsa-shake256s":
+		return SlhDsaShake_256s(), nil
 	case "slh-dsa-shake256s":
+		return SlhDsaShake_256s(), nil
 	case "shake256s":
 		return SlhDsaShake_256s(), nil
 	case "slhdsa-shake256f":
+		return SlhDsaShake_256f(), nil
 	case "slh-dsa-shake256f":
+		return SlhDsaShake_256f(), nil
 	case "shake256f":
 		return SlhDsaShake_256f(), nil
 	}
