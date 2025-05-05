@@ -226,8 +226,8 @@ func TestKatKeyGen(t *testing.T) {
 			sk, pk := internal.SLHKeygenInternal(paramSet, skseed, skprf, pkseed)
 			skHex := strings.ToUpper(hex.EncodeToString(sk.Bytes()))
 			pkHex := strings.ToUpper(hex.EncodeToString(pk.Bytes()))
-			assert.Equal(t, skHex, tt.SecretKey)
-			assert.Equal(t, pkHex, tt.VerifyingKey)
+			assert.Equal(t, skHex, tt.SecretKey, tt.TcId)
+			assert.Equal(t, pkHex, tt.VerifyingKey, tt.TcId)
 		}
 	}
 }
@@ -239,10 +239,12 @@ type SigGenKATs struct {
 	Revision   string `json:"revision"`
 	IsSample   bool   `json:"isSample"`
 	TestGroups []struct {
-		TgId         int    `json:"tgId"`
-		TestType     string `json:"testType"`
-		ParameterSet string `json:"parameterSet"`
-		Tests        []struct {
+		TgId          int    `json:"tgId"`
+		TestType      string `json:"testType"`
+		ParameterSet  string `json:"parameterSet"`
+		Deterministic bool   `json:"deterministic"`
+		PreHash       string `json:"preHash"`
+		Tests         []struct {
 			TcId         int    `json:"tcId"`
 			Deferred     bool   `json:"deferred"`
 			SecretKey    string `json:"sk"`
@@ -256,7 +258,7 @@ type SigGenKATs struct {
 }
 
 func TestKatSigGen(t *testing.T) {
-	data := GetTestVectors("keygen")
+	data := GetTestVectors("sigGen")
 	KATs := SigGenKATs{}
 	err := json.Unmarshal(data, &KATs)
 	if err != nil {
@@ -267,9 +269,12 @@ func TestKatSigGen(t *testing.T) {
 		if err != nil {
 			continue
 		}
+		if tg.PreHash != "pure" {
+			// We don't implement Hash-SL-DSA
+			continue
+		}
 		for _, tt := range tg.Tests {
 			if tt.HashAlg != "none" {
-				// We don't implement Hash-SL-DSA
 				continue
 			}
 			// Decode from hex
@@ -315,9 +320,150 @@ func TestKatSigGen(t *testing.T) {
 				continue
 			}
 			valid := pk.Verify(signature, msg, ctx)
-			assert.True(t, valid)
-			sigHex := strings.ToUpper(hex.EncodeToString(signature.Bytes()))
-			assert.Equal(t, tt.Signature, sigHex)
+			assert.True(t, valid, tt.TcId)
+			if tg.Deterministic {
+				sigHex := strings.ToUpper(hex.EncodeToString(signature.Bytes()))
+				assert.Equal(t, tt.Signature, sigHex, tt.TcId)
+			}
+		}
+	}
+}
+
+type SigVerKATs struct {
+	VsId       int    `json:"vsId"`
+	Algorithm  string `json:"algorithm"`
+	Mode       string `json:"mode"`
+	Revision   string `json:"revision"`
+	IsSample   bool   `json:"isSample"`
+	TestGroups []struct {
+		TgId               int    `json:"tgId"`
+		TestType           string `json:"testType"`
+		ParameterSet       string `json:"parameterSet"`
+		SignatureInterface string `json:"signatureInterface"`
+		PreHash            string `json:"preHash"`
+		Tests              []struct {
+			TcId                 int    `json:"tcId"`
+			TestPassed           bool   `json:"testPassed"`
+			Deferred             bool   `json:"deferred"`
+			SecretKey            string `json:"sk"`
+			VerifyingKey         string `json:"pk"`
+			AdditionalRandomness string `json:"additionalRandomness"`
+			Message              string `json:"message"`
+			Context              string `json:"context"`
+			HashAlg              string `json:"hashAlg"`
+			Signature            string `json:"signature"`
+			Reason               string `json:"reason"`
+		} `json:"tests"`
+	} `json:"testGroups"`
+}
+
+func TestKatSigVer(t *testing.T) {
+	data := GetTestVectors("sigVer")
+	KATs := SigVerKATs{}
+	err := json.Unmarshal(data, &KATs)
+	if err != nil {
+		panic(err)
+	}
+	for _, tg := range KATs.TestGroups {
+		paramSet, err := GetParamSet(tg.ParameterSet)
+		if err != nil {
+			continue
+		}
+		if tg.PreHash != "pure" {
+			// We don't implement Hash-SLH-DSA
+			continue
+		}
+		for _, tt := range tg.Tests {
+			// Decode from hex
+			skbytes, err := hex.DecodeString(tt.SecretKey)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not decode sk")
+				}
+				continue
+			}
+			pkbytes, err := hex.DecodeString(tt.VerifyingKey)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not decode pk")
+				}
+				continue
+			}
+			msg, err := hex.DecodeString(tt.Message)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not decode message")
+				}
+				continue
+			}
+			addrnd, err := hex.DecodeString(tt.AdditionalRandomness)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not decode additionalRandomness")
+				}
+				continue
+			}
+			ctx, err := hex.DecodeString(tt.Context)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not decode context")
+				}
+				continue
+			}
+			sigbytes, err := hex.DecodeString(tt.Signature)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not decode signature")
+				}
+				continue
+			}
+
+			// Deserialize
+			sk, err := slh_dsa.LoadSecretKey(paramSet, skbytes)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not deserialize secret key")
+				}
+				continue
+			}
+			pk, err := slh_dsa.LoadPublicKey(paramSet, pkbytes)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not deserialize secret key")
+				}
+				continue
+			}
+			loadedSig, err := slh_dsa.LoadSignature(paramSet, sigbytes)
+			if err != nil {
+				if tt.TestPassed {
+					assert.Fail(t, "could not deserialize signature")
+				}
+				continue
+			}
+
+			// Make a message representative
+			MPrime := slh_dsa.MakeMPrime(msg, ctx)
+
+			// Sign it
+			signature := internal.SLHSignInternal(paramSet, MPrime, sk.InternalSecretKey(), addrnd)
+
+			// The tests can be interpreted both ways, so let's test to make sure both the signature we
+			// produce and the signature we loaded are valid
+			loadedValid := internal.SLHVerifyInternal(paramSet, MPrime, loadedSig.InternalSignature(), pk.InternalPublicKey())
+			generatedValid := internal.SLHVerifyInternal(paramSet, MPrime, signature, pk.InternalPublicKey())
+			valid := loadedValid && generatedValid
+
+			// Did we get a valid result? If not, were we not supposed to?
+			assert.Equal(t, tt.TestPassed, valid, tt.TcId)
+			if tt.TestPassed == valid {
+				// Let's finally compare the generated signatures
+				sigHex := strings.ToUpper(hex.EncodeToString(signature.Bytes()))
+				if tt.TestPassed {
+					assert.Equal(t, tt.Signature, sigHex, tt.TcId)
+				} else {
+					assert.NotEqual(t, tt.Signature, sigHex, tt.TcId)
+				}
+			}
 		}
 	}
 }

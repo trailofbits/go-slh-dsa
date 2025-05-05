@@ -78,6 +78,26 @@ func LoadPublicKey(params ParamSet, b []byte) (SLHPublicKey, error) {
 	}, nil
 }
 
+func LoadSignature(params ParamSet, b []byte) (SLHSignature, error) {
+	n := int(params.N)
+	k := int(params.K)
+	a := int(params.A)
+	d := int(params.D)
+	h := int(params.H)
+	l := int(params.GetWOTSLen())
+	forsLen := k * (1 + a) * n
+	htLen := (h + d*l) * n
+	total := n + forsLen + htLen
+	if len(b) != total {
+		return SLHSignature{}, errors.New("invalid signature length")
+	}
+	// Break into constituent parts
+	buf := slices.Clone(b)
+	R, buf := buf[0:n], buf[n:]
+	fors, HT := buf[0:forsLen], buf[forsLen:]
+	return SLHSignature{R: R, FORS: fors, HT: HT}, nil
+}
+
 // Algorithm 18
 func SLHKeygenInternal(params ParamSet, skseed, skprf, pkseed []byte) (SLHSecretKey, SLHPublicKey) {
 	d := uint32(params.D)
