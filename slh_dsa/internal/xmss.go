@@ -50,10 +50,11 @@ func BytesToXmssSignature(params ParamSet, buf []byte) (XmssSignature, error) {
 	start := uint32(0)
 	wotsSig := make([][]byte, wotsSigLen)
 	for i := range wotsSigLen {
-		end := (wotsSigLen * n) + start
+		end := start + n
 		chunk := buf[start:end]
-		wotsSig[i] = make([]byte, wotsSigLen)
+		wotsSig[i] = make([]byte, n)
 		copy(wotsSig[i][:], chunk)
+		start += n
 	}
 	auth := make([][]byte, authPieceCount)
 	for i := range authPieceCount {
@@ -61,6 +62,7 @@ func BytesToXmssSignature(params ParamSet, buf []byte) (XmssSignature, error) {
 		chunk := buf[start:end]
 		auth[i] = make([]byte, n)
 		copy(auth[i][:], chunk[:])
+		start += n
 	}
 	return XmssSignature{
 		WotsSig: wotsSig,
@@ -95,7 +97,7 @@ func XmssNode(params ParamSet, skseed []byte, i, z uint32, pkseed []byte, adrs A
 	}
 	outlen := int(params.N)
 	lnode := XmssNode(params, skseed, 2*i, z-1, pkseed, adrs)
-	rnode := XmssNode(params, skseed, 2*i+1, z-1, pkseed, adrs)
+	rnode := XmssNode(params, skseed, (2*i)+1, z-1, pkseed, adrs)
 	adrs.SetTypeAndClear(TREE)
 	adrs.SetTreeHeight(z)
 	adrs.SetTreeIndex(i)

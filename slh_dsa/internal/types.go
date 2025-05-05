@@ -13,6 +13,9 @@ func IndexFrom(x []byte, b uint32) Index {
 	low = ToInt(x[8:12])
 	return Index{hi, mid, low}
 }
+func (i Index) Clone() Index {
+	return Index{i[0], i[1], i[2]}
+}
 func (i Index) Residue(h uint8) uint32 {
 	m := uint32(1<<h) - 1
 	return i[2] & m
@@ -20,8 +23,8 @@ func (i Index) Residue(h uint8) uint32 {
 func (i Index) RemoveBits(h uint8) Index {
 	m := uint32(1<<h) - 1
 	hi := i[0] >> h
-	mid := (i[1] >> h) & ((i[0] & m) << (32 - h))
-	lo := (i[2] >> h) & ((i[1] & m) << (32 - h))
+	mid := (i[1] >> h) | ((i[0] & m) << (32 - h))
+	lo := (i[2] >> h) | ((i[1] & m) << (32 - h))
 	return Index{hi, mid, lo}
 }
 func (i Index) ModuloPow2(b uint8) Index {
