@@ -1,6 +1,7 @@
 package internal_test
 
 import (
+	"encoding/hex"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -37,4 +38,16 @@ func TestIndexModuloPow2(t *testing.T) {
 		assert.Equal(t, tt.mi, out[1])
 		assert.Equal(t, tt.lo, out[2])
 	}
+}
+
+func TestAddressCompress(t *testing.T) {
+	adrs := internal.NewAddress()
+	adrs.SetLayerAddress(0x01020304)
+	adrs.SetTreeAddress(internal.Index{0x05060708, 0x090a0b0c, 0x0d0e0f10})
+	adrs.SetTypeAndClear(0x11121314)
+	adrs.SetKeyPairAddress(0x15161718)
+	adrs.SetTreeHeight(0x191a1b1c)
+	adrs.SetTreeIndex(0x1d1e1f20)
+	c := adrs.Compress().Bytes()
+	assert.Equal(t, "04090a0b0c0d0e0f101415161718191a1b1c1d1e1f20", hex.EncodeToString(c))
 }

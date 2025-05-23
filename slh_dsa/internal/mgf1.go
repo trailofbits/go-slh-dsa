@@ -3,6 +3,7 @@ package internal
 import (
 	"encoding/binary"
 	"hash"
+	"math"
 )
 
 // MGF1 implements the Mask Generation Function (MGF1) as defined in PKCS #1 v2.1
@@ -23,7 +24,7 @@ func MGF1(seed []byte, length uint32, h hash.Hash) []byte {
 
 	// Calculate how many hash outputs we need
 	hashSize := uint32(h.Size())
-	iterations := (length + (hashSize - 1)) / hashSize
+	iterations := uint32(math.Ceil(float64(length) / float64(hashSize)))
 
 	// Buffer for the counter
 	counter := make([]byte, 4)

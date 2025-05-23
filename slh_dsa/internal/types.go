@@ -214,8 +214,7 @@ func (a Address) Compress() CompressedAddress {
 	s := []byte{}
 	s = append(s, a.data[3])
 	s = append(s, a.data[8:16]...)
-	s = append(s, a.data[19])
-	s = append(s, a.data[20:32]...)
+	s = append(s, a.data[19:32]...)
 	c := NewCompressedAddress()
 	copy(c.data[:], s[:])
 	return c
