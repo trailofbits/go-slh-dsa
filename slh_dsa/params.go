@@ -110,8 +110,13 @@ func (x ParamSetSha2Cat1) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte
 	seed := []byte{}
 	seed = append(seed, R...)
 	seed = append(seed, pkseed...)
-	seed = append(seed, pkroot...)
-	seed = append(seed, msg...)
+	inner := sha256.New()
+	inner.Write(R)
+	inner.Write(pkseed)
+	inner.Write(pkroot)
+	inner.Write(msg)
+	innerhash := inner.Sum(nil)
+	seed = append(seed, innerhash...)
 	return internal.MGF1(seed, uint32(outlen), h)
 }
 func (x ParamSetSha2Cat1) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
@@ -153,8 +158,13 @@ func (x ParamSetSha2Cat3) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte
 	seed := []byte{}
 	seed = append(seed, R...)
 	seed = append(seed, pkseed...)
-	seed = append(seed, pkroot...)
-	seed = append(seed, msg...)
+	inner := sha512.New()
+	inner.Write(R)
+	inner.Write(pkseed)
+	inner.Write(pkroot)
+	inner.Write(msg)
+	innerhash := inner.Sum(nil)
+	seed = append(seed, innerhash...)
 	return internal.MGF1(seed, uint32(outlen), h)
 }
 func (x ParamSetSha2Cat3) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
@@ -166,7 +176,7 @@ func (x ParamSetSha2Cat3) PRF(pkseed, skseed []byte, adrs internal.Address, outl
 	h.Write(cadrs.Bytes())
 	h.Write(skseed)
 	out := h.Sum(nil)
-	return out[0:24]
+	return out[0:outlen]
 }
 func (x ParamSetSha2Cat3) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
 	cadrs := adrs.Compress()
@@ -205,8 +215,13 @@ func (x ParamSetSha2Cat5) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte
 	seed := []byte{}
 	seed = append(seed, R...)
 	seed = append(seed, pkseed...)
-	seed = append(seed, pkroot...)
-	seed = append(seed, msg...)
+	inner := sha512.New()
+	inner.Write(R)
+	inner.Write(pkseed)
+	inner.Write(pkroot)
+	inner.Write(msg)
+	innerhash := inner.Sum(nil)
+	seed = append(seed, innerhash...)
 	return internal.MGF1(seed, uint32(outlen), h)
 }
 func (x ParamSetSha2Cat5) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
