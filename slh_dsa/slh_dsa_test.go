@@ -49,7 +49,7 @@ func GetTestVectors(f string) []byte {
 	if err != nil {
 		panic(err)
 	}
-	defer jsonFile.Close()
+	defer jsonFile.Close() // nolint:errcheck
 
 	data, err := io.ReadAll(jsonFile)
 	if err != nil {

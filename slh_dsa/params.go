@@ -23,7 +23,7 @@ func (x ParamSetShake) PrfMsg(skprf, opt_rand, M []byte, outlen int) []byte {
 	h.Write(opt_rand)
 	h.Write(M)
 	out := make([]byte, outlen)
-	h.Read(out)
+	h.Read(out) //nolint:errcheck
 	return out[:]
 }
 func (x ParamSetShake) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
@@ -33,7 +33,7 @@ func (x ParamSetShake) Hmsg(R, pkseed, pkroot, msg []byte, outlen int) []byte {
 	h.Write(pkroot)
 	h.Write(msg)
 	out := make([]byte, outlen)
-	h.Read(out)
+	h.Read(out) //nolint:errcheck
 	return out[:]
 }
 func (x ParamSetShake) PRF(pkseed, skseed []byte, adrs internal.Address, outlen int) []byte {
@@ -42,7 +42,7 @@ func (x ParamSetShake) PRF(pkseed, skseed []byte, adrs internal.Address, outlen 
 	h.Write(adrs.Bytes())
 	h.Write(skseed)
 	out := make([]byte, outlen)
-	h.Read(out)
+	h.Read(out) //nolint:errcheck
 	return out[:]
 }
 func (x ParamSetShake) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, outlen int) []byte {
@@ -53,7 +53,7 @@ func (x ParamSetShake) Tl(pkseed []byte, adrs internal.Address, Ml [][]byte, out
 		h.Write(Mi)
 	}
 	out := make([]byte, outlen)
-	h.Read(out)
+	h.Read(out) //nolint:errcheck
 	return out[:]
 }
 func (x ParamSetShake) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen int) []byte {
@@ -62,7 +62,7 @@ func (x ParamSetShake) H(pkseed []byte, adrs internal.Address, M2 []byte, outlen
 	h.Write(adrs.Bytes())
 	h.Write(M2)
 	out := make([]byte, outlen)
-	h.Read(out)
+	h.Read(out) //nolint:errcheck
 	return out[:]
 }
 func (x ParamSetShake) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen int) []byte {
@@ -71,7 +71,7 @@ func (x ParamSetShake) F(pkseed []byte, adrs internal.Address, M1 []byte, outlen
 	h.Write(adrs.Bytes())
 	h.Write(M1)
 	out := make([]byte, outlen)
-	h.Read(out)
+	h.Read(out) //nolint:errcheck
 	return out[:]
 }
 
