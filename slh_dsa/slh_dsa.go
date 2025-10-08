@@ -60,6 +60,7 @@ import (
 	"io"
 
 	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
+	options "github.com/trailofbits/go-slh-dsa/slh_dsa/options"
 )
 
 // SecretKey represents a SLH-DSA secret key.
