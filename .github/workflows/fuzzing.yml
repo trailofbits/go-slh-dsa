@@ -1,0 +1,22 @@
+name: Fuzzing
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.25.2'
+      - name: Fuzzing Sign/Verify
+        run: go test -fuzz=FuzzSignAndVerify -fuzztime 60s ./slh_dsa
+
+      - name: Fuzzing Loaders
+        run: go test -fuzz=FuzzLoaders -fuzztime 60s ./slh_dsa

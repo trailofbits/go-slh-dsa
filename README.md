@@ -48,4 +48,32 @@ sig_bytes = sig.Bytes()
 
 // Deserialize bytes to a Signature object
 loaded_sig, err := slh_dsa.LoadSignature(parameterSet, sig_bytes)
+
+## Testing
+
+This project includes fuzzing and mutation testing to ensure the quality and
+robustness of the implementation.
+
+### Fuzzing
+
+To run the fuzz tests, use the following command:
+
+```terminal
+go test -fuzz=Fuzz -fuzztime 60s ./...
+```
+
+This will run the fuzz tests for 60 seconds.
+
+### Mutation Testing
+
+To run the mutation tests, you'll first need to install `go-gremlins`:
+
+```terminal
+go install github.com/go-gremlins/gremlins@latest
+```
+
+Then, run the following command:
+
+```terminal
+gremlins -v ./...
 ```
