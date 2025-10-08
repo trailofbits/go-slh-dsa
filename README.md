@@ -57,10 +57,11 @@ robustness of the implementation.
 
 ### Fuzzing
 
-To run the fuzz tests, use the following command:
+To run the fuzz tests, use the following commands:
 
 ```terminal
-go test -fuzz=Fuzz -fuzztime 60s ./...
+go test -fuzz=FuzzSignAndVerify -fuzztime 60s ./slh_dsa
+go test -fuzz=FuzzLoaders -fuzztime 60s ./slh_dsa
 ```
 
 This will run the fuzz tests for 60 seconds.
