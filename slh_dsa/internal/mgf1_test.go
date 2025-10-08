@@ -8,7 +8,7 @@ import (
 	"hash"
 	"testing"
 
-	"trailofbits.com/slh-dsa/slh_dsa/internal"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
 )
 
 func TestMGF1(t *testing.T) {

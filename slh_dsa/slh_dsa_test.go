@@ -1,6 +1,7 @@
 package slh_dsa_test
 
 import (
+	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -11,8 +12,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"trailofbits.com/slh-dsa/slh_dsa"
-	"trailofbits.com/slh-dsa/slh_dsa/internal"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
 )
 
 // An end-to-end test of each parameter set at the 128-bit security level
@@ -31,7 +32,11 @@ func testParamSetsInternal(t *testing.T, p internal.ParamSet) {
 		panic(err)
 	}
 	message := []byte("Testing")
-	sig, err := sk.Sign(message, []byte{})
+	sigBytes, err := sk.Sign(rand.Reader, message, nil)
+	if err != nil {
+		panic(err)
+	}
+	sig, err := slh_dsa.LoadSignature(p, sigBytes)
 	if err != nil {
 		panic(err)
 	}

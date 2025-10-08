@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"trailofbits.com/slh-dsa/slh_dsa/internal"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
 )
 
 func TestGenLen2(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"trailofbits.com/slh-dsa/slh_dsa"
-	"trailofbits.com/slh-dsa/slh_dsa/internal"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
 )
 
 func TestForsSKGen(t *testing.T) {

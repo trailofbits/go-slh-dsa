@@ -1,15 +1,18 @@
 package slh_dsa
 
 import (
+	"crypto"
 	"crypto/rand"
 	"errors"
+	"io"
 
-	"trailofbits.com/slh-dsa/slh_dsa/internal"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
 )
 
 type SecretKey struct {
 	params internal.ParamSet
 	sk     internal.SLHSecretKey
+	pk     PublicKey
 }
 
 type PublicKey struct {
@@ -61,10 +64,37 @@ func LoadSecretKey(params internal.ParamSet, b []byte) (SecretKey, error) {
 	if err != nil {
 		return SecretKey{}, err
 	}
+	// Re-create the public key
+	pk, err := internal.LoadPublicKey(params, sk.PublicKey().Bytes())
+	if err != nil {
+		return SecretKey{}, err
+	}
 	return SecretKey{
 		params: params,
 		sk:     sk,
+		pk: PublicKey{
+			params: params,
+			pk:     pk,
+		},
 	}, nil
+}
+
+func (sk *SecretKey) Public() crypto.PublicKey {
+	return &sk.pk
+}
+
+func (sk *SecretKey) Sign(rand io.Reader, digest []byte, opts crypto.SignerOpts) ([]byte, error) {
+	// TODO: we should probably do something with opts
+	var ctx []byte
+	if opts != nil {
+		// TODO: not clear what the standard says about this
+		return nil, errors.New("unsupported options")
+	}
+	sig, err := SLHSign(rand, digest, ctx, *sk)
+	if err != nil {
+		return nil, err
+	}
+	return sig.Bytes(), nil
 }
 
 func LoadSignature(params internal.ParamSet, b []byte) (Signature, error) {
@@ -94,13 +124,15 @@ func SLHKeygen(params internal.ParamSet) (SecretKey, PublicKey, error) {
 		return SecretKey{}, PublicKey{}, err
 	}
 	sk, pk := internal.SLHKeygenInternal(params, skseed, skprf, pkseed)
+	pkOut := PublicKey{
+		params: params,
+		pk:     pk,
+	}
 	return SecretKey{
-			params: params,
-			sk:     sk,
-		}, PublicKey{
-			params: params,
-			pk:     pk,
-		}, nil
+		params: params,
+		sk:     sk,
+		pk:     pkOut,
+	}, pkOut, nil
 }
 
 // Algorithm 22
@@ -113,7 +145,7 @@ func MakeMPrime(M, ctx []byte) []byte {
 	return Mprime
 }
 
-func SLHSign(M, ctx []byte, sk SecretKey) (Signature, error) {
+func SLHSign(rand io.Reader, M, ctx []byte, sk SecretKey) (Signature, error) {
 	n := uint32(sk.params.N)
 	ctxLen := uint32(len(ctx))
 	if ctxLen > 255 {
@@ -154,10 +186,6 @@ func SLHVerify(M []byte, sig Signature, ctx []byte, pk PublicKey) bool {
 	}
 	Mprime := MakeMPrime(M, ctx)
 	return internal.SLHVerifyInternal(pk.params, Mprime, sig.sig, pk.pk)
-}
-
-func (sk SecretKey) Sign(M, ctx []byte) (Signature, error) {
-	return SLHSign(M, ctx, sk)
 }
 
 func (pk PublicKey) Verify(sig Signature, M, ctx []byte) bool {

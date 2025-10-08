@@ -1,4 +1,4 @@
-module trailofbits.com/slh-dsa
+module github.com/trailofbits/go-slh-dsa
 
 go 1.24.0
 

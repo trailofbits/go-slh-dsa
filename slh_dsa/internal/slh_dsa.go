@@ -30,7 +30,13 @@ func (k SLHSecretKey) Bytes() []byte {
 	out = append(out, slices.Clone(k.pkseed)...)
 	out = append(out, slices.Clone(k.pkroot)...)
 	return out
+}
 
+func (k SLHSecretKey) PublicKey() SLHPublicKey {
+	return SLHPublicKey{
+		pkseed: slices.Clone(k.pkseed),
+		pkroot: slices.Clone(k.pkroot),
+	}
 }
 func (k SLHPublicKey) Bytes() []byte {
 	out := []byte{}
