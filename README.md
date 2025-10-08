@@ -48,6 +48,7 @@ sig_bytes = sig.Bytes()
 
 // Deserialize bytes to a Signature object
 loaded_sig, err := slh_dsa.LoadSignature(parameterSet, sig_bytes)
+```
 
 ## Testing
 
