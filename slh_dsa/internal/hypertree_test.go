@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"trailofbits.com/slh-dsa/slh_dsa/internal"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
 )
 
 // func HTSign(params ParamSet, M, skseed, pkseed []byte, idxTree Index, idxLeaf uint32) HTSignature {

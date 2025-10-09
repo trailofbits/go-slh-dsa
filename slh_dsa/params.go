@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"golang.org/x/crypto/sha3"
-	"trailofbits.com/slh-dsa/slh_dsa/internal"
+	"github.com/trailofbits/go-slh-dsa/slh_dsa/internal"
 )
 
 type ParamSetShake struct{}
